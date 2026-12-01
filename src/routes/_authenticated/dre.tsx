@@ -533,7 +533,7 @@ function DrePage() {
                   />
                 </Bloco>
               ) : (
-                <Bloco titulo={`Demonstrativo ${ano}`} className="overflow-hidden">
+                <Bloco titulo={`Demonstrativo de Resultado de Exercício ${ano}`} className="overflow-hidden">
                   <div className="-mx-5 -mb-5 overflow-x-auto">
                     <table className="w-full min-w-[1100px] text-[13px]">
                       <thead>

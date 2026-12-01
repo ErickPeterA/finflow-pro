@@ -119,17 +119,17 @@ const filtrosCusto: Array<{
   },
   {
     id: "deducao_receita",
-    rotulo: "Dedução de receita",
+    rotulo: "Dedução da Receita Bruta",
     descricao: "Linha de dedução da receita",
   },
   {
     id: "custos_diretos",
-    rotulo: "Custos diretos",
+    rotulo: "Custos Diretos",
     descricao: "Categorias com prefixo 2.2",
   },
   {
     id: "custos_indiretos",
-    rotulo: "Custos indiretos",
+    rotulo: "Custos Indiretos",
     descricao: "Categorias com prefixo 2.3",
   },
   {
@@ -139,17 +139,17 @@ const filtrosCusto: Array<{
   },
   {
     id: "custos_pessoais",
-    rotulo: "Custos pessoais",
+    rotulo: "Custos Pessoais",
     descricao: "Categorias com prefixo 2.5 ou nome com pessoais",
   },
   {
     id: "custos_marketing",
-    rotulo: "Custos de marketing",
+    rotulo: "Custos de Marketing",
     descricao: "Categorias com prefixo 2.6 ou nome com marketing",
   },
   {
     id: "despesas_operacionais",
-    rotulo: "Despesas operacionais",
+    rotulo: "Despesas Operacionais",
     descricao: "Linha de despesas operacionais do DRE",
   },
 ];
@@ -338,8 +338,8 @@ export function GrupoDetalhe({
     grupo === "receita_operacional" || grupo === "custos" || grupo === "despesas";
   const tituloLancamentos =
     grupo === "custos"
-      ? `Lançamentos do período - ${filtroCustoSelecionado.rotulo} (${detalhes.length})`
-      : `Lançamentos do período (${detalhes.length})`;
+      ? `Despesas do período - ${filtroCustoSelecionado.rotulo} (${detalhes.length})`
+      : `Despesas do período (${detalhes.length})`;
 
   function alternarOrdenacaoRanking(campo: OrdenacaoRanking["campo"]) {
     setOrdenacaoRanking((atual) => ({

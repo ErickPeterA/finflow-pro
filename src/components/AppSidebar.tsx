@@ -27,7 +27,7 @@ import { useMeuCargo, usePerfilProjetoAtual } from "@/lib/data";
 const itensProjeto = [
   { to: "/home", label: "Home", icon: LayoutDashboard },
   { to: "/importacao", label: "Importação Nibo", icon: Upload },
-  { to: "/dre", label: "Dre gerencial", icon: Table2 },
+  { to: "/dre", label: "DRE Gerencial", icon: Table2 },
   { to: "/receitas", label: "Receitas", icon: TrendingUp },
   { to: "/custos", label: "Custos", icon: Factory },
   { to: "/despesas", label: "Despesas", icon: Receipt },

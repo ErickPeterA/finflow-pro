@@ -268,7 +268,7 @@ function HomePage() {
             </div>
 
             <Bloco
-              titulo="Caminho dos gastos"
+              titulo="CAMINHO DOS GASTOS"
               acoes={
                 <span className="text-xs text-muted-foreground">
                   Custos + despesas operacionais
@@ -306,7 +306,7 @@ function HomePage() {
 
             <div className="grid gap-5 xl:grid-cols-3">
               <Bloco
-                titulo="Visão geral do mês"
+                titulo="VISÃO GERAL DO MÊS"
                 className="xl:col-span-2"
                 acoes={
                   <span className="text-xs text-muted-foreground">
@@ -400,7 +400,7 @@ function HomePage() {
               </Bloco>
 
               <Bloco
-                titulo="Qualidade do resultado"
+                titulo="QUALIDADE DO RESULTADO"
                 acoes={
                   <span
                     className={cn(
@@ -454,7 +454,7 @@ function HomePage() {
             </div>
 
             <Bloco
-              titulo="Leitura de receitas e gastos"
+              titulo="LEITURA DE RECEITAS E GASTOS"
               acoes={
                 <span className="text-xs text-muted-foreground">
                   {periodoLabel} de {ano}
