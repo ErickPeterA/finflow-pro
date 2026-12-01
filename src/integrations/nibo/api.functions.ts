@@ -103,8 +103,19 @@ async function persistirTitulosAbertos(
           tipo=excluded.tipo,vencimento=excluded.vencimento,data_projetada=excluded.data_projetada,
           competencia=excluded.competencia,descricao=excluded.descricao,categoria_nibo=excluded.categoria_nibo,
           pessoa=excluded.pessoa,centro_custo=excluded.centro_custo,valor=excluded.valor,
-          status=excluded.status,hash=excluded.hash,source_content_hash=excluded.source_content_hash,
-          payload=excluded.payload`,
+          status=case
+            when fluxo_titulos_nibo.payload->>'excluido_finflow'='true' then 'cancelado'
+            else excluded.status
+          end,
+          hash=excluded.hash,source_content_hash=excluded.source_content_hash,
+          payload=case
+            when fluxo_titulos_nibo.payload->>'excluido_finflow'='true'
+              then excluded.payload || jsonb_build_object(
+                'excluido_finflow',true,
+                'excluido_finflow_em',fluxo_titulos_nibo.payload->'excluido_finflow_em'
+              )
+            else excluded.payload
+          end`,
         [empresaId, JSON.stringify(batch)],
       );
     }

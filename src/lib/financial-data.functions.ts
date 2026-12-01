@@ -95,7 +95,7 @@ const sql: Record<string, (d: RequestData, userId: string) => { text: string; va
       values: [d.empresaId],
     }),
     saldos: (d) => ({
-      text: "select distinct on (conta_id) * from fluxo_saldos_bancarios where empresa_id=$1::uuid order by conta_id,informado_em desc",
+      text: "select distinct on (conta_id) * from fluxo_saldos_bancarios where empresa_id=$1::uuid order by conta_id,informado_em desc,created_at desc,id desc",
       values: [d.empresaId],
     }),
     ajustes: (d) => ({

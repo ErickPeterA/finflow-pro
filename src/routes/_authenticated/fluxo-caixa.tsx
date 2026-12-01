@@ -464,6 +464,27 @@ function FluxoCaixaPage() {
       toast.error(error instanceof Error ? error.message : "Não foi possível excluir os títulos."),
   });
 
+  const salvarSaldoConta = useMutation({
+    mutationFn: async ({ contaId, saldo }: { contaId: string; saldo: number }) => {
+      if (!empresaId) throw new Error("Selecione uma empresa.");
+      return mutateData({
+        data: { action: "saveSaldos", empresaId, saldos: [{ contaId, saldo }] },
+      });
+    },
+    onSuccess: async (_, { contaId, saldo }) => {
+      saldosPersistidosRef.current[contaId] = saldo;
+      if (empresaId) removerSaldoPendenteFluxo(empresaId, contaId);
+      setSaldosPendentes((atuais) => {
+        const proximos = { ...atuais };
+        delete proximos[contaId];
+        return proximos;
+      });
+      await queryClient.invalidateQueries({ queryKey: ["fluxo-saldos-bancarios", empresaId] });
+    },
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : "Não foi possível salvar o saldo."),
+  });
+
   const criarOutroBanco = useMutation({
     mutationFn: async () => {
       if (!empresaId) throw new Error("Selecione uma empresa.");
@@ -584,18 +605,29 @@ function FluxoCaixaPage() {
   }, [empresaId]);
 
   useEffect(() => {
+    const saldosLocais = empresaId ? lerSaldosPendentesFluxo(empresaId) : {};
     setSaldosEditados((atuais) => {
       const proximos = { ...atuais };
       for (const conta of contas) {
         const saldoPersistido = Number(saldosPorConta.get(conta.id)?.saldo ?? 0);
         saldosPersistidosRef.current[conta.id] = saldoPersistido;
-        if (proximos[conta.id] === undefined) {
-          proximos[conta.id] = formatarCampoMonetario(saldoPersistido);
-        }
+        const saldoLocal = saldosLocais[conta.id];
+        proximos[conta.id] = formatarCampoMonetario(saldoLocal ?? saldoPersistido);
       }
       return proximos;
     });
-  }, [contas, saldosPorConta]);
+    const pendentesLocais = contas.filter((conta) => {
+      const saldoLocal = saldosLocais[conta.id];
+      const saldoPersistido = Number(saldosPorConta.get(conta.id)?.saldo ?? 0);
+      return saldoLocal !== undefined && saldoLocal !== saldoPersistido;
+    });
+    if (pendentesLocais.length) {
+      setSaldosPendentes((atuais) => ({
+        ...atuais,
+        ...Object.fromEntries(pendentesLocais.map((conta) => [conta.id, true as const])),
+      }));
+    }
+  }, [contas, empresaId, saldosPorConta]);
 
   useEffect(() => {
     if (contasRestauradas || !empresaId || contas.length === 0) return;
@@ -668,6 +700,7 @@ function FluxoCaixaPage() {
 
       for (const linha of linhasSaldo) {
         saldosPersistidosRef.current[linha.conta_id] = linha.saldo;
+        removerSaldoPendenteFluxo(empresaId, linha.conta_id);
       }
       setSaldosPendentes((atuais) => {
         const proximos = { ...atuais };
@@ -977,11 +1010,24 @@ function FluxoCaixaPage() {
   }
 
   function atualizarSaldoConta(contaId: string, valor: string) {
+    const valorFormatado = formatarDigitacaoMonetaria(valor);
     setSaldosEditados((atuais) => ({
       ...atuais,
-      [contaId]: formatarDigitacaoMonetaria(valor),
+      [contaId]: valorFormatado,
     }));
+    if (empresaId) salvarSaldoPendenteFluxo(empresaId, contaId, numeroDoCampo(valorFormatado));
     setSaldosPendentes((atuais) => ({ ...atuais, [contaId]: true }));
+  }
+
+  function confirmarSaldoConta(contaId: string) {
+    const saldo = numeroDoCampo(saldosEditados[contaId] ?? "0");
+    setSaldosEditados((atuais) => ({
+      ...atuais,
+      [contaId]: formatarCampoMonetario(saldo),
+    }));
+    if (saldosPersistidosRef.current[contaId] !== saldo) {
+      salvarSaldoConta.mutate({ contaId, saldo });
+    }
   }
 
   function imprimirFluxoCaixa() {
@@ -1153,6 +1199,7 @@ function FluxoCaixaPage() {
                       )
                     }
                     onValor={(valor) => atualizarSaldoConta(conta.id, valor)}
+                    onConfirmar={() => confirmarSaldoConta(conta.id)}
                   />
                 ))}
                 <KpiFluxo
@@ -1545,7 +1592,8 @@ function FluxoCaixaPage() {
                           </DialogHeader>
                           <p className="text-sm text-muted-foreground">
                             Selecione títulos deste período ou apague integralmente um grupo. Essa
-                            ação não remove lançamentos do DRE.
+                            ação remove somente do FinFlow, não altera o Nibo e não remove
+                            lançamentos do DRE.
                           </p>
                           <div className="flex flex-wrap gap-2">
                             <Button
@@ -1710,7 +1758,7 @@ function FluxoCaixaPage() {
                             <th className="px-2 py-1.5 text-right font-medium">Receb.</th>
                             <th className="px-2 py-1.5 text-right font-medium">Pag.</th>
                             <th className="px-3 py-1.5 text-right font-medium">Saldo</th>
-                            <th className="w-10 px-2 py-1.5">
+                            <th className="w-20 px-2 py-1.5">
                               <span className="sr-only">Acoes</span>
                             </th>
                           </tr>
@@ -1778,17 +1826,39 @@ function FluxoCaixaPage() {
                                 {brl(linha.saldoProjetado)}
                               </td>
                               <td className="px-2 py-1 text-right">
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7"
-                                  onClick={() => abrirEdicaoTitulo(linha)}
-                                  aria-label={`Editar lancamento ${linha.nome}`}
-                                  title="Editar lancamento"
-                                >
-                                  <Pencil className="h-3.5 w-3.5" />
-                                </Button>
+                                <div className="flex items-center justify-end">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7"
+                                    onClick={() => abrirEdicaoTitulo(linha)}
+                                    aria-label={`Editar lancamento ${linha.nome}`}
+                                    title="Editar lancamento"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-7 w-7 text-negative hover:bg-negative-soft hover:text-negative"
+                                    disabled={excluirTitulosFluxo.isPending}
+                                    onClick={() => {
+                                      if (
+                                        window.confirm(
+                                          `Excluir o lancamento de ${linha.nome} somente do FinFlow? Nenhum dado será excluído do Nibo.`,
+                                        )
+                                      ) {
+                                        excluirTitulosFluxo.mutate({ ids: linha.tituloIds });
+                                      }
+                                    }}
+                                    aria-label={`Excluir lancamento ${linha.nome}`}
+                                    title="Excluir somente do FinFlow"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -1927,7 +1997,6 @@ function FluxoCaixaPage() {
           <RelatorioFluxoCaixaPrint
             empresa={empresa?.nome ?? "Empresa"}
             periodo={periodoLabel}
-            centroCusto={centroCusto}
             bancos={contasExibidas.map((conta) => ({
               id: conta.id,
               nome: conta.nome,
@@ -2030,6 +2099,7 @@ function CardConta({
   salvando,
   onSelecionar,
   onValor,
+  onConfirmar,
 }: {
   conta: FluxoContaBancaria;
   valor: string;
@@ -2038,6 +2108,7 @@ function CardConta({
   salvando: boolean;
   onSelecionar: (checked: boolean) => void;
   onValor: (valor: string) => void;
+  onConfirmar: () => void;
 }) {
   return (
     <div
@@ -2069,7 +2140,7 @@ function CardConta({
         onChange={(event) => onValor(event.target.value)}
         onFocus={(event) => event.currentTarget.select()}
         onClick={(event) => event.currentTarget.select()}
-        onBlur={() => onValor(formatarCampoMonetario(valor))}
+        onBlur={onConfirmar}
         inputMode="numeric"
         className="tabular mt-2 h-8 text-base font-semibold text-positive"
       />
@@ -2204,7 +2275,6 @@ function CampoSelect<T extends string>({
 function RelatorioFluxoCaixaPrint({
   empresa,
   periodo,
-  centroCusto,
   bancos,
   linhas,
   resumo,
@@ -2213,7 +2283,6 @@ function RelatorioFluxoCaixaPrint({
 }: {
   empresa: string;
   periodo: string;
-  centroCusto: string;
   bancos: { id: string; nome: string; saldo: number }[];
   linhas: LinhaFluxo[];
   resumo: ReturnType<typeof resumirFluxo>;
@@ -2231,7 +2300,6 @@ function RelatorioFluxoCaixaPrint({
           <div className="fluxo-print-periodo">
             <span>Período apresentado</span>
             <strong>{periodo}</strong>
-            <small>{centroCusto === "todos" ? "Todos os centros" : centroCusto}</small>
           </div>
         </header>
 
@@ -2262,7 +2330,7 @@ function RelatorioFluxoCaixaPrint({
             <tr>
               <th>Vencimento</th>
               <th>Nome</th>
-              <th>Descrição / centro de custo</th>
+              <th>Descrição</th>
               <th className="numero">Recebimento</th>
               <th className="numero">Pagamento</th>
               <th className="numero">Saldo</th>
@@ -2275,7 +2343,6 @@ function RelatorioFluxoCaixaPrint({
                 <td className="nome">{linha.nome}</td>
                 <td>
                   <strong>{linha.descricao}</strong>
-                  <small>{linha.subdescricao}</small>
                 </td>
                 <td className="numero positivo">
                   {linha.recebimento ? brl(linha.recebimento) : "—"}
@@ -2878,6 +2945,42 @@ function salvarContasSelecionadasFluxo(empresaId: string, contasSelecionadas: st
     chaveContasSelecionadasFluxo(empresaId),
     JSON.stringify([...new Set(contasSelecionadas)]),
   );
+}
+
+function chaveSaldosPendentesFluxo(empresaId: string) {
+  return `fluxo-caixa:saldos-pendentes:${empresaId}`;
+}
+
+function lerSaldosPendentesFluxo(empresaId: string): Record<string, number> {
+  try {
+    const salvo = localStorage.getItem(chaveSaldosPendentesFluxo(empresaId));
+    if (!salvo) return {};
+    const parsed = JSON.parse(salvo) as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entrada): entrada is [string, number] =>
+        Number.isFinite(entrada[1]),
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function salvarSaldoPendenteFluxo(empresaId: string, contaId: string, saldo: number) {
+  localStorage.setItem(
+    chaveSaldosPendentesFluxo(empresaId),
+    JSON.stringify({ ...lerSaldosPendentesFluxo(empresaId), [contaId]: saldo }),
+  );
+}
+
+function removerSaldoPendenteFluxo(empresaId: string, contaId: string) {
+  const saldos = lerSaldosPendentesFluxo(empresaId);
+  delete saldos[contaId];
+  if (Object.keys(saldos).length) {
+    localStorage.setItem(chaveSaldosPendentesFluxo(empresaId), JSON.stringify(saldos));
+  } else {
+    localStorage.removeItem(chaveSaldosPendentesFluxo(empresaId));
+  }
 }
 
 function dataHoraBR(iso: string) {

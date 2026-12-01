@@ -183,20 +183,31 @@ export const mutateFinancialData = createServerFn({ method: "POST" })
       }
       case "deleteFluxoTitulos": {
         const tipo = data.tipo === "paga" || data.tipo === "recebida" ? data.tipo : null;
-        const ids = Array.isArray(data.ids) ? data.ids.map((id) => assertId(id, "Título")) : [];
-        if (tipo) {
-          await query(
-            "delete from fluxo_titulos_nibo where empresa_id=$1::uuid and external_source in ('fluxo_caixa','manual_fluxo_caixa') and tipo=$2",
-            [data.empresaId, tipo],
-          );
-        } else if (ids.length) {
-          await query(
-            "delete from fluxo_titulos_nibo where empresa_id=$1::uuid and external_source in ('fluxo_caixa','manual_fluxo_caixa') and id=any($2::uuid[])",
-            [data.empresaId, ids],
-          );
-        } else {
+        const ids = Array.isArray(data.ids)
+          ? [...new Set(data.ids.map((id) => assertId(id, "Título")))]
+          : [];
+        if (!tipo && !ids.length) {
           throw new Error("Selecione ao menos um título para excluir.");
         }
+        await withTransaction(async (client) => {
+          const filtro = tipo ? "tipo=$2" : "id=any($2::uuid[])";
+          const valorFiltro = tipo ?? ids;
+          await client.query(
+            `delete from fluxo_titulos_nibo
+             where empresa_id=$1::uuid and external_source in ('fluxo_caixa','manual_fluxo_caixa')
+               and ${filtro}`,
+            [data.empresaId, valorFiltro],
+          );
+          await client.query(
+            `update fluxo_titulos_nibo
+             set status='cancelado',
+                 payload=coalesce(payload,'{}'::jsonb) || jsonb_build_object(
+                   'excluido_finflow',true,'excluido_finflow_em',now()
+                 )
+             where empresa_id=$1::uuid and external_source='nibo_api_fluxo' and ${filtro}`,
+            [data.empresaId, valorFiltro],
+          );
+        });
         return { ok: true };
       }
       case "createHistorico": {

@@ -283,7 +283,7 @@
   .fluxo-print-header h1 {
     margin: 1mm 0 0;
     color: #10243f;
-    font-size: 18pt;
+    font-size: 16pt;
     line-height: 1.15;
   }
 
@@ -312,7 +312,7 @@
     display: block;
     margin: 1mm 0;
     color: #10243f;
-    font-size: 11pt;
+    font-size: 10pt;
   }
 
   .fluxo-print-bancos {
@@ -373,7 +373,7 @@
     width: 100%;
     border-collapse: collapse;
     table-layout: fixed;
-    font-size: 7.5pt;
+    font-size: 6.8pt;
   }
 
   .fluxo-print-table thead {
@@ -385,18 +385,18 @@
   }
 
   .fluxo-print-table th {
-    padding: 2.2mm 1.5mm;
+    padding: 1.8mm 1.3mm;
     color: #475569;
     background: #eaf0f7;
     border-bottom: 1px solid #b9c6d6;
-    font-size: 6.7pt;
+    font-size: 6.2pt;
     font-weight: 700;
     text-align: left;
     text-transform: uppercase;
   }
 
   .fluxo-print-table td {
-    padding: 2mm 1.5mm;
+    padding: 1.6mm 1.3mm;
     border-bottom: 1px solid #dce3eb;
     vertical-align: top;
     overflow-wrap: anywhere;
@@ -440,13 +440,13 @@
   }
 
   .fluxo-print-table-lancamentos th:nth-child(3) {
-    width: 55mm;
+    width: 60mm;
   }
 
   .fluxo-print-table-lancamentos th:nth-child(4),
   .fluxo-print-table-lancamentos th:nth-child(5),
   .fluxo-print-table-lancamentos th:nth-child(6) {
-    width: 25mm;
+    width: 24mm;
   }
 
   .fluxo-print-grid-resumo {
