@@ -8,6 +8,7 @@ import {
 } from "./api-adapter";
 import { NiboApiClient, NiboApiError } from "./api-client";
 import { tokenNiboDaEmpresa, tokensNiboPorEmpresa } from "./api-config";
+import { calcularDreHartwig, type Lancamento } from "../../lib/dre";
 
 test("configuracao seleciona um token diferente para cada empresa", () => {
   const env = {
@@ -325,4 +326,39 @@ test("adapter de fluxo usa saldo aberto e datas do agendamento", () => {
   assert.equal(titulo?.external_id, "paga:s1");
   assert.equal(titulo?.categoria_nibo, "2.3 Software");
   assert.equal(titulo?.centro_custo, "Operacional");
+});
+
+test("Hartwig inclui 5.4.1 e 5.5.1 no grupo 5 e subtrai o financiamento", () => {
+  const base = {
+    id: "1",
+    empresa_id: "empresa",
+    data_efetiva: "2026-11-10",
+    competencia: "2026-11-01",
+    descricao: "Teste",
+    categoria_id: null,
+    pessoa: null,
+    centro_custo: null,
+    conta_bancaria: null,
+    hash: "hash",
+    tratamento: "operacional",
+    nao_recorrente: false,
+  } satisfies Omit<Lancamento, "tipo" | "categoria_nibo" | "valor">;
+  const lancamentos: Lancamento[] = [
+    { ...base, tipo: "recebida", categoria_nibo: "1.1 Receita", valor: 100 },
+    { ...base, id: "2", tipo: "paga", categoria_nibo: "4.1 Financeiro", valor: -10 },
+    { ...base, id: "3", tipo: "paga", categoria_nibo: "5.4.1 Acoes Sociais", valor: -20 },
+    {
+      ...base,
+      id: "4",
+      tipo: "paga",
+      categoria_nibo: "5.5.1 Distribuicao Lucros - Cotistas",
+      valor: -30,
+    },
+  ];
+
+  const novembro = calcularDreHartwig(lancamentos, [])[10]!;
+  assert.equal(novembro.resultadoOperacional, 100);
+  assert.equal(novembro.resultadoOpFin, 90);
+  assert.equal(novembro.naoOperacional, 50);
+  assert.equal(novembro.resultadoLiquido, 40);
 });

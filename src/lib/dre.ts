@@ -227,7 +227,9 @@ export function calcularDre(lancamentos: Lancamento[], categorias: Categoria[]):
         m.financeiro += v;
         break;
       case "nao_operacional":
-        m.naoOperacional += v;
+        // Grupo 5: pagamentos chegam negativos, mas a atividade e exibida como
+        // valor gerencial a ser subtraido na ponte do Resultado Liquido.
+        m.naoOperacional += -v;
         if (l.tratamento === "aporte" || l.tratamento === "emprestimo") {
           m.aportesEmprestimos += v;
         }
@@ -241,7 +243,7 @@ export function calcularDre(lancamentos: Lancamento[], categorias: Categoria[]):
     m.resultadoBruto = m.receitaLiquida - m.custos;
     m.resultadoOperacional = m.resultadoBruto - m.despesas;
     m.resultadoOpFin = m.resultadoOperacional + m.financeiro;
-    m.resultadoLiquido = m.resultadoOpFin + m.naoOperacional;
+    m.resultadoLiquido = m.resultadoOpFin - m.naoOperacional;
     m.resultadoLiquidoComDistrib = m.resultadoLiquido;
     m.resultadoOperacionalCotistas = m.resultadoOperacional;
     m.margemBruta = receitaBase ? (m.resultadoBruto / receitaBase) * 100 : 0;
@@ -277,6 +279,9 @@ export function calcularDreHartwig(
 
     const nome = normalizarCategoriaHartwig(nomeCategoria(lancamento, categorias));
     const valor = valorAssinado(grupo, lancamento);
+    // Todo o grupo 5 permanece na Atividade de Financiamento. A separacao de
+    // 5.4/5.5 abaixo existe somente para os indicadores auxiliares da Hartwig.
+    financiamentoBase[mes]! += -valor;
     if (nome.startsWith("5.4")) {
       acoesSociais[mes]! += valor;
       if (nome.startsWith("5.4.1")) acoesSociais541[mes]! += valor;
@@ -284,8 +289,6 @@ export function calcularDreHartwig(
       distribuicaoCotistas[mes]! += valor;
     } else if (nome.startsWith("5.5")) {
       ajustesCotistas[mes]! += valor;
-    } else {
-      financiamentoBase[mes]! += valor;
     }
   }
 
@@ -295,7 +298,7 @@ export function calcularDreHartwig(
     resultado.acoesSociais = acoesSociais[mes] ?? 0;
     resultado.distribuicaoCotistas = distribuicaoCotistas[mes] ?? 0;
     resultado.ajustesCotistas = ajustesCotistas[mes] ?? 0;
-    resultado.resultadoLiquido = resultado.resultadoOpFin + resultado.naoOperacional;
+    resultado.resultadoLiquido = resultado.resultadoOpFin - resultado.naoOperacional;
     resultado.resultadoLiquidoComDistrib = resultado.resultadoLiquido + resultado.acoesSociais;
     resultado.resultadoOperacionalCotistas =
       resultado.resultadoOperacional +

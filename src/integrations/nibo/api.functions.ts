@@ -61,6 +61,17 @@ function fimDoProximoMes(hoje: string) {
   return new Date(Date.UTC(ano, mes + 1, 0)).toISOString().slice(0, 10);
 }
 
+function inicioAposUltimaCompetencia(ultimaCompetencia: string | null, hoje: string) {
+  if (!ultimaCompetencia) return null;
+  const competencia = ultimaCompetencia.slice(0, 7);
+  const mesAtual = hoje.slice(0, 7);
+  // Durante o mes corrente, rele desde o primeiro dia para capturar alteracoes.
+  if (competencia >= mesAtual) return `${mesAtual}-01`;
+  const [ano, mes] = competencia.split("-").map(Number);
+  if (!ano || !mes) return null;
+  return new Date(Date.UTC(ano, mes, 1)).toISOString().slice(0, 10);
+}
+
 function normalizarCategoria(valor: string) {
   return valor
     .normalize("NFD")
@@ -321,17 +332,21 @@ export const sincronizarNiboApi = createServerFn({ method: "POST" })
       { endpoint: "payments" as const, tipo: "paga" as const, key: "pagas" as const },
       { endpoint: "receipts" as const, tipo: "recebida" as const, key: "recebidas" as const },
     ]) {
-      const ultimaSincronizacao = await query<{ periodo_fim: string }>(
-        `select i.periodo_fim::text from nibo_sync_items i
-         where i.empresa_id=$1::uuid and i.tipo=$2 and i.status='success'
-         order by i.finished_at desc nulls last limit 1`,
+      const historico = await query<{ ultima_competencia: string | null }>(
+        `select max(competencia)::text as ultima_competencia
+           from importacoes
+          where empresa_id=$1::uuid and tipo=$2 and status like 'concluida%'`,
         [data.empresaId, entry.tipo],
       );
-      // Repete o ultimo dia conferido para capturar conciliacoes e alteracoes
-      // feitas no Nibo depois da sincronizacao anterior, sem reler todo o historico.
-      const ultimoFim = ultimaSincronizacao.rows[0]?.periodo_fim;
+      // O historico de importacoes e a fonte de verdade. Ex.: se a ultima
+      // competencia existente e outubro, a API deve buscar a partir de 01/11,
+      // mesmo que uma execucao tecnica mais recente tenha sido registrada.
+      const inicioPeloHistorico = inicioAposUltimaCompetencia(
+        historico.rows[0]?.ultima_competencia ?? null,
+        hoje,
+      );
       const inicio =
-        ultimoFim && ultimoFim >= startDate && ultimoFim <= hoje ? ultimoFim : startDate;
+        inicioPeloHistorico && inicioPeloHistorico >= startDate ? inicioPeloHistorico : startDate;
       const fim = hoje;
       const item = await query<{ id: string }>(
         "insert into nibo_sync_items (run_id,empresa_id,tipo,nibo_company_id,nibo_company_name,periodo_inicio,periodo_fim,status) values ($1::uuid,$2::uuid,$3,$4,$5,$6::date,$7::date,'running') returning id",
