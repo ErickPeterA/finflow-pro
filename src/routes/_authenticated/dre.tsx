@@ -22,11 +22,13 @@ import {
   type CategoriaAuditoria,
 } from "@/lib/data";
 import {
+  agregarPorCategoria,
   agregarPorCentroCategoria,
   calcularDre,
   calcularDreHartwig,
   mediaFechados,
   type GrupoDre,
+  type LinhaCategoria,
   type LinhaCentroCategoria,
   type ResultadoMes,
 } from "@/lib/dre";
@@ -201,8 +203,8 @@ function DrePage() {
   const detalhesComparativo = useMemo(() => {
     if (modoComparativo === "anos") {
       return montarDetalhesComparativo(
-        agregarPorCentroCategoria(lancamentosAnoACentro, categorias),
-        agregarPorCentroCategoria(lancamentosAnoBCentro, categorias),
+        agregarPorCategoria(lancamentosAnoACentro, categorias),
+        agregarPorCategoria(lancamentosAnoBCentro, categorias),
         todosMeses,
         todosMeses,
         comparativo.a,
@@ -210,8 +212,8 @@ function DrePage() {
       );
     }
 
-    const linhasAnoA = agregarPorCentroCategoria(lancamentosAnoACentro, categorias);
-    const linhasAnoB = agregarPorCentroCategoria(lancamentosAnoBCentro, categorias);
+    const linhasAnoA = agregarPorCategoria(lancamentosAnoACentro, categorias);
+    const linhasAnoB = agregarPorCategoria(lancamentosAnoBCentro, categorias);
     return montarDetalhesComparativo(
       linhasAnoA,
       linhasAnoB,
@@ -919,8 +921,7 @@ type LinhaComparativo = LinhaComparativoBase & {
 type LinhaDetalheComparativo = LinhaComparativoBase & {
   key: string;
   grupo: GrupoDre;
-  nivel: "centro" | "categoria";
-  centroCusto?: string | undefined;
+  nivel: "categoria";
   classificacao?: "fixo" | "variavel" | undefined;
 };
 
@@ -1017,8 +1018,8 @@ function normalizarNomeEmpresa(nome?: string | null) {
 }
 
 function montarDetalhesComparativo(
-  linhasA: LinhaCentroCategoria[],
-  linhasB: LinhaCentroCategoria[],
+  linhasA: LinhaCategoria[],
+  linhasB: LinhaCategoria[],
   mesesA: number[],
   mesesB: number[],
   totalA: ResultadoMes,
@@ -1029,29 +1030,23 @@ function montarDetalhesComparativo(
     {
       nome: string;
       grupo: GrupoDre;
-      centroCusto: string;
       classificacao: "fixo" | "variavel";
       a: number;
       b: number;
     }
   >();
 
-  const acumular = (
-    linhas: LinhaCentroCategoria[],
-    mesesSelecionados: number[],
-    lado: "a" | "b",
-  ) => {
+  const acumular = (linhas: LinhaCategoria[], mesesSelecionados: number[], lado: "a" | "b") => {
     for (const linha of linhas) {
       const valor = mesesSelecionados.reduce(
         (s, mesIndex) => s + (linha.valores[mesIndex] ?? 0),
         0,
       );
       if (!valor) continue;
-      const key = `${linha.grupo}::${linha.centroCusto}::${linha.nome}`;
+      const key = `${linha.grupo}::${linha.nome}`;
       const atual = itens.get(key) ?? {
         nome: linha.nome,
         grupo: linha.grupo,
-        centroCusto: linha.centroCusto,
         classificacao: linha.classificacao,
         a: 0,
         b: 0,
@@ -1064,81 +1059,25 @@ function montarDetalhesComparativo(
   acumular(linhasA, mesesA, "a");
   acumular(linhasB, mesesB, "b");
 
-  const porCentro = new Map<
-    string,
-    {
-      grupo: GrupoDre;
-      centroCusto: string;
-      a: number;
-      b: number;
-      itens: Array<{
-        nome: string;
-        classificacao: "fixo" | "variavel";
-        a: number;
-        b: number;
-      }>;
-    }
-  >();
-
-  for (const item of itens.values()) {
-    const key = `${item.grupo}::${item.centroCusto}`;
-    const centro = porCentro.get(key) ?? {
-      grupo: item.grupo,
-      centroCusto: item.centroCusto,
-      a: 0,
-      b: 0,
-      itens: [],
-    };
-    centro.a += item.a;
-    centro.b += item.b;
-    centro.itens.push({
-      nome: item.nome,
-      classificacao: item.classificacao,
-      a: item.a,
-      b: item.b,
-    });
-    porCentro.set(key, centro);
-  }
-
-  return [...porCentro.values()]
+  return [...itens.values()]
     .sort((x, y) => {
       const grupo = ordemGrupo(x.grupo) - ordemGrupo(y.grupo);
       if (grupo !== 0) return grupo;
-      return x.centroCusto.localeCompare(y.centroCusto, "pt-BR");
+      return Math.abs(y.a - y.b) - Math.abs(x.a - x.b);
     })
-    .flatMap((centro) => {
-      const linhasCentro: LinhaDetalheComparativo[] = [
-        montarLinhaDetalheComparativo({
-          key: `${centro.grupo}::${centro.centroCusto}`,
-          nome: centro.centroCusto,
-          grupo: centro.grupo,
-          nivel: "centro",
-          a: centro.a,
-          b: centro.b,
-          totalA,
-          totalB,
-        }),
-      ];
-
-      const categoriasCentro = centro.itens
-        .sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b))
-        .map((item) =>
-          montarLinhaDetalheComparativo({
-            key: `${centro.grupo}::${centro.centroCusto}::${item.nome}`,
-            nome: item.nome,
-            grupo: centro.grupo,
-            nivel: "categoria",
-            centroCusto: centro.centroCusto,
-            classificacao: item.classificacao,
-            a: item.a,
-            b: item.b,
-            totalA,
-            totalB,
-          }),
-        );
-
-      return [...linhasCentro, ...categoriasCentro];
-    });
+    .map((item) =>
+      montarLinhaDetalheComparativo({
+        key: `${item.grupo}::${item.nome}`,
+        nome: item.nome,
+        grupo: item.grupo,
+        nivel: "categoria",
+        classificacao: item.classificacao,
+        a: item.a,
+        b: item.b,
+        totalA,
+        totalB,
+      }),
+    );
 }
 
 function montarLinhaDetalheComparativo({
@@ -1146,7 +1085,6 @@ function montarLinhaDetalheComparativo({
   nome,
   grupo,
   nivel,
-  centroCusto,
   classificacao,
   a,
   b,
@@ -1156,8 +1094,7 @@ function montarLinhaDetalheComparativo({
   key: string;
   nome: string;
   grupo: GrupoDre;
-  nivel: "centro" | "categoria";
-  centroCusto?: string;
+  nivel: "categoria";
   classificacao?: "fixo" | "variavel";
   a: number;
   b: number;
@@ -1169,7 +1106,6 @@ function montarLinhaDetalheComparativo({
     nome,
     grupo,
     nivel,
-    centroCusto,
     classificacao,
     a,
     b,
@@ -1289,7 +1225,6 @@ function LinhaTabelaComparativa({
     <tr
       className={cn(
         "border-b",
-        detalhe && linha.nivel === "centro" && "bg-muted/30 text-xs font-semibold",
         detalhe && linha.nivel === "categoria" && "bg-muted/10 text-xs",
         !detalhe && (linha.forte ? "bg-secondary/60 font-semibold" : "hover:bg-muted/30"),
       )}
@@ -1297,8 +1232,7 @@ function LinhaTabelaComparativa({
       <td
         className={cn(
           "sticky left-0 z-10 px-4 py-2 font-medium",
-          detalhe && linha.nivel === "centro" && "bg-card pl-8",
-          detalhe && linha.nivel === "categoria" && "bg-card pl-14",
+          detalhe && linha.nivel === "categoria" && "bg-card pl-8",
           !detalhe && (linha.forte ? "bg-secondary" : "bg-card"),
         )}
       >
@@ -1321,11 +1255,6 @@ function LinhaTabelaComparativa({
         ) : (
           <span className="flex items-center gap-2">
             <span className="truncate">{linha.nome}</span>
-            {detalhe && linha.nivel === "centro" && (
-              <span className="shrink-0 rounded bg-info-soft px-1.5 py-0.5 text-[10px] font-medium text-info">
-                Centro
-              </span>
-            )}
           </span>
         )}
       </td>
