@@ -1202,17 +1202,11 @@ function FluxoCaixaPage() {
                     onConfirmar={() => confirmarSaldoConta(conta.id)}
                   />
                 ))}
-                <KpiFluxo
-                  titulo="Saldo total disponivel"
-                  valor={saldoDisponivel}
-                  icone={Wallet}
-                  tom="positivo"
-                />
+                <KpiFluxo titulo="Saldo total disponivel" valor={saldoDisponivel} icone={Wallet} />
                 <KpiFluxo
                   titulo="Saldo projetado do periodo"
                   valor={resumo.saldoFinal}
                   icone={ClipboardCheck}
-                  tom={resumo.saldoFinal >= saldoDisponivel ? "positivo" : "negativo"}
                 />
               </div>
             </div>
@@ -2141,8 +2135,11 @@ function CardConta({
         onFocus={(event) => event.currentTarget.select()}
         onClick={(event) => event.currentTarget.select()}
         onBlur={onConfirmar}
-        inputMode="numeric"
-        className="tabular mt-2 h-8 text-base font-semibold text-positive"
+        inputMode="decimal"
+        className={cn(
+          "tabular mt-2 h-8 text-base font-semibold",
+          numeroDoCampo(valor) < 0 ? "text-negative" : "text-positive",
+        )}
       />
       <p className="mt-1.5 truncate text-[10px] text-muted-foreground">
         {salvando
@@ -2191,19 +2188,19 @@ function KpiFluxo({
   titulo,
   valor,
   icone: Icone,
-  tom,
 }: {
   titulo: string;
   valor: number;
   icone: LucideIcon;
-  tom: "positivo" | "negativo";
 }) {
+  const negativo = valor < 0;
+
   return (
     <div className="w-full rounded-lg border bg-card p-2.5 shadow-card sm:w-[230px]">
       <span
         className={cn(
           "grid size-7 place-items-center rounded-md",
-          tom === "positivo" ? "bg-positive-soft text-positive" : "bg-negative-soft text-negative",
+          negativo ? "bg-negative-soft text-negative" : "bg-positive-soft text-positive",
         )}
       >
         <Icone className="h-3.5 w-3.5" />
@@ -2212,7 +2209,7 @@ function KpiFluxo({
       <p
         className={cn(
           "tabular mt-1.5 text-xl font-semibold",
-          tom === "positivo" ? "text-positive" : "text-negative",
+          negativo ? "text-negative" : "text-positive",
         )}
       >
         {brl(valor)}
@@ -2867,9 +2864,11 @@ function formatarCampoMonetario(valor: string | number) {
 }
 
 function formatarDigitacaoMonetaria(valor: string) {
+  const negativo = valor.trimStart().startsWith("-");
   const digitos = valor.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  if (negativo && !digitos) return "-";
   const centavos = Number(digitos || "0");
-  return brl(centavos / 100);
+  return brl((negativo ? -1 : 1) * (centavos / 100));
 }
 
 function iniciaisBanco(nome: string) {
