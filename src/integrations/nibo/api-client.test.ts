@@ -8,7 +8,7 @@ import {
 } from "./api-adapter";
 import { NiboApiClient, NiboApiError } from "./api-client";
 import { tokenNiboDaEmpresa, tokensNiboPorEmpresa } from "./api-config";
-import { calcularDreHartwig, type Lancamento } from "../../lib/dre";
+import { calcularDreHartwig, financiamentoExibido, type Lancamento } from "../../lib/dre";
 
 test("configuracao seleciona um token diferente para cada empresa", () => {
   const env = {
@@ -360,5 +360,6 @@ test("Hartwig inclui 5.4.1 e 5.5.1 no grupo 5 e subtrai o financiamento", () => 
   assert.equal(novembro.resultadoOperacional, 100);
   assert.equal(novembro.resultadoOpFin, 90);
   assert.equal(novembro.naoOperacional, 50);
+  assert.equal(financiamentoExibido(novembro), -50);
   assert.equal(novembro.resultadoLiquido, 40);
 });

@@ -44,6 +44,7 @@ import {
   agregarPorCategoria,
   calcularDre,
   calcularDreHartwig,
+  financiamentoExibido,
   grupoLabels,
   mediaFechados,
   qualidadeResultado,
@@ -646,7 +647,7 @@ function RelatoriosPage() {
                       />
                       <LinhaDre
                         rotulo="Atividade de financiamento"
-                        valor={atual.naoOperacional}
+                        valor={financiamentoExibido(atual)}
                         base={atual.receitaBruta}
                       />
                       <LinhaDre

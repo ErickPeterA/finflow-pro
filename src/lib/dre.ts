@@ -160,6 +160,17 @@ export interface ResultadoMes {
   temMovimento: boolean;
 }
 
+/**
+ * Contribuicao da atividade de financiamento para exibicao na ponte do DRE.
+ *
+ * `naoOperacional` e mantido positivo internamente quando deve ser subtraido
+ * do resultado. Na apresentacao, porem, o sinal precisa representar o efeito
+ * real sobre o resultado e coincidir com as linhas analiticas do grupo 5.
+ */
+export function financiamentoExibido(resultado: Pick<ResultadoMes, "naoOperacional">): number {
+  return -resultado.naoOperacional;
+}
+
 const vazio = (mes: number): ResultadoMes => ({
   mes,
   receitaBruta: 0,

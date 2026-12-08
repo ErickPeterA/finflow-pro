@@ -26,6 +26,7 @@ import {
   agregarPorCentroCategoria,
   calcularDre,
   calcularDreHartwig,
+  financiamentoExibido,
   mediaFechados,
   type GrupoDre,
   type LinhaCategoria,
@@ -634,7 +635,7 @@ function DrePage() {
                           nome="(+/-) Atividade de Financiamento"
                           resultados={resultados}
                           mesesVisiveis={mesesVisiveis}
-                          pick={(m) => m.naoOperacional}
+                          pick={financiamentoExibido}
                           grupos={["nao_operacional"]}
                           linhas={linhas}
                           aberto={!!abertos["nao_operacional"]}
@@ -884,7 +885,10 @@ function compararResultados(nomeA: string, a: ResultadoMes, nomeB: string, b: Re
     },
     { nome: "Despesas operacionais", delta: -a.despesas - -b.despesas },
     { nome: "Investimento", delta: a.financeiro - b.financeiro },
-    { nome: "Financiamento", delta: a.naoOperacional - b.naoOperacional },
+    {
+      nome: "Financiamento",
+      delta: financiamentoExibido(a) - financiamentoExibido(b),
+    },
   ]
     .sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta))
     .slice(0, 4);
@@ -969,9 +973,14 @@ function montarLinhasComparativo(
       "financeiro",
     ]),
     linha("= Operacional + Financeiro", a.resultadoOpFin, b.resultadoOpFin, "moeda", true),
-    linha("(+/-) Atividade de Financiamento", a.naoOperacional, b.naoOperacional, "moeda", false, [
-      "nao_operacional",
-    ]),
+    linha(
+      "(+/-) Atividade de Financiamento",
+      financiamentoExibido(a),
+      financiamentoExibido(b),
+      "moeda",
+      false,
+      ["nao_operacional"],
+    ),
     linha("= Resultado Líquido", a.resultadoLiquido, b.resultadoLiquido, "moeda", true),
   ];
 

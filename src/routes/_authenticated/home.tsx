@@ -33,6 +33,7 @@ import {
   agregarPorCategoria,
   calcularDre,
   calcularDreHartwig,
+  financiamentoExibido,
   mesDaCompetencia,
   qualidadeResultado,
   type Categoria,
@@ -447,7 +448,7 @@ function HomePage() {
                   <LinhaDiagnostico
                     icone={ShieldCheck}
                     rotulo="Financiamento"
-                    valor={atual.naoOperacional}
+                    valor={financiamentoExibido(atual)}
                   />
                 </dl>
               </Bloco>
