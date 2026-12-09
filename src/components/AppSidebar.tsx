@@ -19,6 +19,7 @@ import {
   PanelLeftOpen,
   Settings,
   ClipboardList,
+  History,
 } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/utils";
@@ -38,6 +39,7 @@ const itensProjeto = [
   { to: "/solicitacoes-pagamento", label: "Solicitações de pagamento", icon: ClipboardList },
   { to: "/plano-acao", label: "Plano de ação", icon: ListChecks },
   { to: "/relatorios", label: "Relatórios", icon: FileText },
+  { to: "/log", label: "Log de atividades", icon: History },
 ] as const;
 
 const itensEntrada = [{ to: "/projetos", label: "Projetos", icon: FolderKanban }] as const;

@@ -38,6 +38,7 @@ const companyResources = new Set([
   "mapeamentos",
   "relatorios",
   "perfil",
+  "atividades",
 ]);
 
 const sql: Record<string, (d: RequestData, userId: string) => { text: string; values: unknown[] }> =
@@ -156,6 +157,16 @@ const sql: Record<string, (d: RequestData, userId: string) => { text: string; va
     }),
     perfil: (d) => ({
       text: "select perfil from projeto_usuarios where empresa_id=$1::uuid and user_id=$2::uuid and ativo=true",
+      values: [d.empresaId],
+    }),
+    atividades: (d) => ({
+      text: `select a.id,a.action,a.table_name,a.record_id,a.created_at,a.restored_at,
+                    coalesce(p.nome,u.nome,u.email,'Sistema') as actor_name
+             from projeto_atividades a
+             left join users u on u.id=a.actor_id
+             left join profiles p on p.id=a.actor_id
+             where a.empresa_id=$1::uuid
+             order by a.created_at desc limit 200`,
       values: [d.empresaId],
     }),
   };

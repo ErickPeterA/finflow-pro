@@ -119,44 +119,46 @@ function ProjetosPage() {
         descricao="Escolha onde quer trabalhar ou crie um novo projeto"
         mostrarContexto={false}
         acoes={
-          <Dialog open={novoProjetoAberto} onOpenChange={setNovoProjetoAberto}>
-            <DialogTrigger asChild>
-              <Button size="sm">
-                <Plus className="mr-2 h-4 w-4" />
-                Novo projeto
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Novo projeto</DialogTitle>
-                <DialogDescription>Informe apenas o nome para começar.</DialogDescription>
-              </DialogHeader>
-              <form
-                className="space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  criar.mutate();
-                }}
-              >
-                <div className="space-y-2">
-                  <Label htmlFor="projeto-nome">Nome do projeto</Label>
-                  <Input
-                    id="projeto-nome"
-                    maxLength={160}
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                    placeholder="Ex.: Cliente ABC"
-                    autoFocus
-                  />
-                </div>
-                <DialogFooter>
-                  <Button type="submit" disabled={criar.isPending || !nome.trim()}>
-                    {criar.isPending ? "Criando..." : "Criar e acessar"}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+          cargo === "admin" ? (
+            <Dialog open={novoProjetoAberto} onOpenChange={setNovoProjetoAberto}>
+              <DialogTrigger asChild>
+                <Button size="sm">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Novo projeto
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Novo projeto</DialogTitle>
+                  <DialogDescription>Informe apenas o nome para começar.</DialogDescription>
+                </DialogHeader>
+                <form
+                  className="space-y-4"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    criar.mutate();
+                  }}
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor="projeto-nome">Nome do projeto</Label>
+                    <Input
+                      id="projeto-nome"
+                      maxLength={160}
+                      value={nome}
+                      onChange={(e) => setNome(e.target.value)}
+                      placeholder="Ex.: Cliente ABC"
+                      autoFocus
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button type="submit" disabled={criar.isPending || !nome.trim()}>
+                      {criar.isPending ? "Criando..." : "Criar e acessar"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          ) : null
         }
       />
       <main className="p-6">

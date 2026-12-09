@@ -22,6 +22,7 @@ import { Route as AuthenticatedFluxoCaixaRouteImport } from './routes/_authentic
 import { Route as AuthenticatedGerenciamentoRouteImport } from './routes/_authenticated/gerenciamento'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedImportacaoRouteImport } from './routes/_authenticated/importacao'
+import { Route as AuthenticatedLogRouteImport } from './routes/_authenticated/log'
 import { Route as AuthenticatedPlanoAcaoRouteImport } from './routes/_authenticated/plano-acao'
 import { Route as AuthenticatedPontoEquilibrioRouteImport } from './routes/_authenticated/ponto-equilibrio'
 import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticated/projetos'
@@ -96,6 +97,11 @@ const AuthenticatedImportacaoRoute = AuthenticatedImportacaoRouteImport.update({
   path: '/importacao',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedLogRoute = AuthenticatedLogRouteImport.update({
+  id: '/log',
+  path: '/log',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPlanoAcaoRoute = AuthenticatedPlanoAcaoRouteImport.update({
   id: '/plano-acao',
   path: '/plano-acao',
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/gerenciamento': typeof AuthenticatedGerenciamentoRoute
   '/home': typeof AuthenticatedHomeRoute
   '/importacao': typeof AuthenticatedImportacaoRoute
+  '/log': typeof AuthenticatedLogRoute
   '/plano-acao': typeof AuthenticatedPlanoAcaoRoute
   '/ponto-equilibrio': typeof AuthenticatedPontoEquilibrioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/gerenciamento': typeof AuthenticatedGerenciamentoRoute
   '/home': typeof AuthenticatedHomeRoute
   '/importacao': typeof AuthenticatedImportacaoRoute
+  '/log': typeof AuthenticatedLogRoute
   '/plano-acao': typeof AuthenticatedPlanoAcaoRoute
   '/ponto-equilibrio': typeof AuthenticatedPontoEquilibrioRoute
   '/projetos': typeof AuthenticatedProjetosRoute
@@ -184,6 +192,7 @@ export interface FileRoutesById {
   '/_authenticated/gerenciamento': typeof AuthenticatedGerenciamentoRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/importacao': typeof AuthenticatedImportacaoRoute
+  '/_authenticated/log': typeof AuthenticatedLogRoute
   '/_authenticated/plano-acao': typeof AuthenticatedPlanoAcaoRoute
   '/_authenticated/ponto-equilibrio': typeof AuthenticatedPontoEquilibrioRoute
   '/_authenticated/projetos': typeof AuthenticatedProjetosRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/gerenciamento'
     | '/home'
     | '/importacao'
+    | '/log'
     | '/plano-acao'
     | '/ponto-equilibrio'
     | '/projetos'
@@ -226,6 +236,7 @@ export interface FileRouteTypes {
     | '/gerenciamento'
     | '/home'
     | '/importacao'
+    | '/log'
     | '/plano-acao'
     | '/ponto-equilibrio'
     | '/projetos'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/_authenticated/gerenciamento'
     | '/_authenticated/home'
     | '/_authenticated/importacao'
+    | '/_authenticated/log'
     | '/_authenticated/plano-acao'
     | '/_authenticated/ponto-equilibrio'
     | '/_authenticated/projetos'
@@ -354,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedImportacaoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/log': {
+      id: '/_authenticated/log'
+      path: '/log'
+      fullPath: '/log'
+      preLoaderRoute: typeof AuthenticatedLogRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/plano-acao': {
       id: '/_authenticated/plano-acao'
       path: '/plano-acao'
@@ -410,6 +429,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGerenciamentoRoute: typeof AuthenticatedGerenciamentoRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedImportacaoRoute: typeof AuthenticatedImportacaoRoute
+  AuthenticatedLogRoute: typeof AuthenticatedLogRoute
   AuthenticatedPlanoAcaoRoute: typeof AuthenticatedPlanoAcaoRoute
   AuthenticatedPontoEquilibrioRoute: typeof AuthenticatedPontoEquilibrioRoute
   AuthenticatedProjetosRoute: typeof AuthenticatedProjetosRoute
@@ -429,6 +449,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGerenciamentoRoute: AuthenticatedGerenciamentoRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedImportacaoRoute: AuthenticatedImportacaoRoute,
+  AuthenticatedLogRoute: AuthenticatedLogRoute,
   AuthenticatedPlanoAcaoRoute: AuthenticatedPlanoAcaoRoute,
   AuthenticatedPontoEquilibrioRoute: AuthenticatedPontoEquilibrioRoute,
   AuthenticatedProjetosRoute: AuthenticatedProjetosRoute,

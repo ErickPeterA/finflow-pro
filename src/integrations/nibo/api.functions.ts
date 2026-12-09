@@ -255,8 +255,8 @@ export const obterStatusNiboApi = createServerFn({ method: "GET" })
     const cfg = await config(data.empresaId);
     if (!cfg)
       return {
-        disponivel: false,
-        status: "indisponivel" as const,
+        disponivel: true,
+        status: "nao_configurado" as const,
         ultimaSincronizacao: null,
         syncStartDate: null,
       };

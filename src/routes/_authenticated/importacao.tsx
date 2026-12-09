@@ -370,7 +370,7 @@ function ImportacaoPage() {
           <SemEmpresa />
         ) : (
           <>
-            {statusNibo.data?.disponivel && (
+            {(statusNibo.isLoading || statusNibo.data?.disponivel) && (
               <Bloco
                 titulo="Sincronizar com Nibo"
                 acoes={
@@ -378,7 +378,7 @@ function ImportacaoPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => testarNibo.mutate()}
-                    disabled={testarNibo.isPending}
+                    disabled={testarNibo.isPending || statusNibo.data?.status !== "conectado"}
                   >
                     {testarNibo.isPending ? "Testando..." : "Testar conexao"}
                   </Button>
@@ -387,7 +387,7 @@ function ImportacaoPage() {
                 <div className="flex flex-wrap items-center gap-4">
                   <Button
                     onClick={() => sincronizarNibo.mutate()}
-                    disabled={sincronizarNibo.isPending || statusNibo.data.status !== "conectado"}
+                    disabled={sincronizarNibo.isPending || statusNibo.data?.status !== "conectado"}
                   >
                     <RefreshCw
                       className={cn("mr-2 h-4 w-4", sincronizarNibo.isPending && "animate-spin")}
@@ -402,10 +402,14 @@ function ImportacaoPage() {
                   <span>
                     Nibo:{" "}
                     <strong>
-                      {statusNibo.data.status === "conectado" ? "Conectado" : "Nao configurado"}
+                      {statusNibo.isLoading
+                        ? "Carregando..."
+                        : statusNibo.data?.status === "conectado"
+                          ? "Conectado"
+                          : "Nao configurado"}
                     </strong>
                   </span>
-                  {statusNibo.data.syncStartDate && (
+                  {statusNibo.data?.syncStartDate && (
                     <span>
                       Inicio da API: <strong>{dataBR(statusNibo.data.syncStartDate)}</strong>
                     </span>
@@ -413,12 +417,22 @@ function ImportacaoPage() {
                   <span>
                     Ultima sincronizacao:{" "}
                     <strong>
-                      {statusNibo.data.ultimaSincronizacao
+                      {statusNibo.data?.ultimaSincronizacao
                         ? new Date(statusNibo.data.ultimaSincronizacao).toLocaleString("pt-BR")
                         : "Nunca"}
                     </strong>
                   </span>
                 </div>
+                {statusNibo.data?.status === "nao_configurado" && (
+                  <div className="mt-4 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm">
+                    <p className="font-medium">Integração Nibo ainda não configurada.</p>
+                    <p className="mt-1 text-muted-foreground">
+                      Cadastre o token da API para o UID deste projeto: <code>{empresaId}</code>.
+                      Depois disso, habilite a configuração da empresa para liberar o teste e a
+                      sincronização.
+                    </p>
+                  </div>
+                )}
                 {resumoNibo && (
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {(["pagas", "recebidas"] as const).map((key) => {

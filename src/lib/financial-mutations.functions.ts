@@ -46,6 +46,11 @@ export const mutateFinancialData = createServerFn({ method: "POST" })
         return r.rows[0];
       }
       case "createEmpresa": {
+        const admin = await query(
+          "select 1 from user_roles where user_id=$1::uuid and role='admin'",
+          [userId],
+        );
+        if (!admin.rowCount) throw new Error("Acesso restrito a administradores.");
         const nome = String(data.nome ?? "").trim();
         if (!nome) throw new Error("Nome do projeto obrigatório.");
         const r = await query(
@@ -53,6 +58,15 @@ export const mutateFinancialData = createServerFn({ method: "POST" })
           [nome.slice(0, 160), userId],
         );
         return r.rows[0];
+      }
+      case "restoreActivity": {
+        const activityId = assertId(data.activityId, "Atividade");
+        await query("select restore_project_activity($1::uuid,$2::uuid,$3::uuid)", [
+          activityId,
+          userId,
+          data.empresaId,
+        ]);
+        return { ok: true };
       }
       case "updateEmpresaLogo": {
         const logoUrl = data.logoUrl == null ? null : String(data.logoUrl);
