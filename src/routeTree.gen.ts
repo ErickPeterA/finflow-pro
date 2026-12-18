@@ -29,6 +29,7 @@ import { Route as AuthenticatedProjetosRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedReceitasRouteImport } from './routes/_authenticated/receitas'
 import { Route as AuthenticatedRelatoriosRouteImport } from './routes/_authenticated/relatorios'
 import { Route as AuthenticatedSolicitacoesPagamentoRouteImport } from './routes/_authenticated/solicitacoes-pagamento'
+import { Route as ApiSupportTicketsTicketIdAttachmentRouteImport } from './routes/api/support/tickets_.$ticketId.attachment'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -134,6 +135,12 @@ const AuthenticatedSolicitacoesPagamentoRoute =
     path: '/solicitacoes-pagamento',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiSupportTicketsTicketIdAttachmentRoute =
+  ApiSupportTicketsTicketIdAttachmentRouteImport.update({
+    id: '/api/support/tickets_/$ticketId/attachment',
+    path: '/api/support/tickets/$ticketId/attachment',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/receitas': typeof AuthenticatedReceitasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/solicitacoes-pagamento': typeof AuthenticatedSolicitacoesPagamentoRoute
+  '/api/support/tickets/$ticketId/attachment': typeof ApiSupportTicketsTicketIdAttachmentRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -176,6 +184,7 @@ export interface FileRoutesByTo {
   '/receitas': typeof AuthenticatedReceitasRoute
   '/relatorios': typeof AuthenticatedRelatoriosRoute
   '/solicitacoes-pagamento': typeof AuthenticatedSolicitacoesPagamentoRoute
+  '/api/support/tickets/$ticketId/attachment': typeof ApiSupportTicketsTicketIdAttachmentRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -199,6 +208,7 @@ export interface FileRoutesById {
   '/_authenticated/receitas': typeof AuthenticatedReceitasRoute
   '/_authenticated/relatorios': typeof AuthenticatedRelatoriosRoute
   '/_authenticated/solicitacoes-pagamento': typeof AuthenticatedSolicitacoesPagamentoRoute
+  '/api/support/tickets_/$ticketId/attachment': typeof ApiSupportTicketsTicketIdAttachmentRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/receitas'
     | '/relatorios'
     | '/solicitacoes-pagamento'
+    | '/api/support/tickets/$ticketId/attachment'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/receitas'
     | '/relatorios'
     | '/solicitacoes-pagamento'
+    | '/api/support/tickets/$ticketId/attachment'
   id:
     | '__root__'
     | '/'
@@ -265,12 +277,14 @@ export interface FileRouteTypes {
     | '/_authenticated/receitas'
     | '/_authenticated/relatorios'
     | '/_authenticated/solicitacoes-pagamento'
+    | '/api/support/tickets_/$ticketId/attachment'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiSupportTicketsTicketIdAttachmentRoute: typeof ApiSupportTicketsTicketIdAttachmentRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -415,6 +429,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSolicitacoesPagamentoRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/support/tickets_/$ticketId/attachment': {
+      id: '/api/support/tickets_/$ticketId/attachment'
+      path: '/api/support/tickets/$ticketId/attachment'
+      fullPath: '/api/support/tickets/$ticketId/attachment'
+      preLoaderRoute: typeof ApiSupportTicketsTicketIdAttachmentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -466,6 +487,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiSupportTicketsTicketIdAttachmentRoute:
+    ApiSupportTicketsTicketIdAttachmentRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -8,6 +8,9 @@ type SupportTicketInput = {
   type: SupportTicketType;
   subject: string;
   description: string;
+  projectId?: string;
+  projectName?: string;
+  sourceTab?: string;
   sourceUrl?: string;
   idempotencyKey: string;
 };
@@ -19,11 +22,11 @@ function validateSupportTicket(data: SupportTicketInput): SupportTicketInput {
 
   const subject = data.subject.trim();
   const description = data.description.trim();
-  if (subject.length < 3 || subject.length > 160) {
-    throw new Error("O assunto deve ter entre 3 e 160 caracteres.");
+  if (subject.length < 3 || subject.length > 200) {
+    throw new Error("O assunto deve ter entre 3 e 200 caracteres.");
   }
-  if (description.length < 10 || description.length > 5_000) {
-    throw new Error("A descrição deve ter entre 10 e 5.000 caracteres.");
+  if (description.length < 3 || description.length > 10_000) {
+    throw new Error("A descrição deve ter entre 3 e 10.000 caracteres.");
   }
   if (!uuidPattern.test(data.idempotencyKey)) throw new Error("Chave do chamado inválida.");
 
@@ -31,7 +34,13 @@ function validateSupportTicket(data: SupportTicketInput): SupportTicketInput {
   if (data.sourceUrl) {
     try {
       const parsedUrl = new URL(data.sourceUrl);
-      if (!(["http:", "https:"] as string[]).includes(parsedUrl.protocol)) throw new Error();
+      if (
+        !(["http:", "https:"] as string[]).includes(parsedUrl.protocol) ||
+        parsedUrl.username ||
+        parsedUrl.password
+      ) {
+        throw new Error();
+      }
       sourceUrl = parsedUrl.toString().slice(0, 2_048);
     } catch {
       throw new Error("URL de origem inválida.");
@@ -42,9 +51,19 @@ function validateSupportTicket(data: SupportTicketInput): SupportTicketInput {
     type: data.type,
     subject,
     description,
+    ...(optionalField(data.projectId, 160) ? { projectId: data.projectId!.trim() } : {}),
+    ...(optionalField(data.projectName, 200) ? { projectName: data.projectName!.trim() } : {}),
+    ...(optionalField(data.sourceTab, 160) ? { sourceTab: data.sourceTab!.trim() } : {}),
     ...(sourceUrl ? { sourceUrl } : {}),
     idempotencyKey: data.idempotencyKey,
   };
+}
+
+function optionalField(value: string | undefined, maxLength: number) {
+  if (value === undefined) return false;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > maxLength) throw new Error("Contexto do chamado inválido.");
+  return true;
 }
 
 export const createSupportTicket = createServerFn({ method: "POST" })
@@ -55,17 +74,20 @@ export const createSupportTicket = createServerFn({ method: "POST" })
     const client = createResultaSupportClient();
     const user = context.user;
 
-    await client.createTicket(
+    const result = await client.createTicket(
       {
         requesterName: user.nome,
         requesterEmail: user.email,
         subject: data.subject,
         description: data.description,
         type: data.type,
+        ...(data.projectId ? { projectId: data.projectId } : {}),
+        ...(data.projectName ? { projectName: data.projectName } : {}),
+        ...(data.sourceTab ? { sourceTab: data.sourceTab } : {}),
         ...(data.sourceUrl ? { sourceUrl: data.sourceUrl } : {}),
       },
       data.idempotencyKey,
     );
 
-    return { ok: true as const };
+    return result;
   });
