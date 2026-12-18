@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { getLocalSession } from "@/lib/auth.functions";
 import { AppProvider, useApp } from "@/lib/app-context";
 import { AppSidebar } from "@/components/AppSidebar";
+import { SupportWidget } from "@/components/SupportWidget";
 import { useMeuCargo, usePerfilProjetoAtual } from "@/lib/data";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -79,6 +80,7 @@ function LayoutAutenticado({ colapsado, onToggle }: { colapsado: boolean; onTogg
       <div className="flex min-w-0 flex-1 flex-col bg-[linear-gradient(180deg,#08245a_0%,#0f3f86_42%,#0f3f86_100%)]">
         {acessoBloqueado ? null : <Outlet />}
       </div>
+      <SupportWidget />
     </div>
   );
 }
