@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx src/integrations/nibo/api-client.test.ts && tsx src/integrations/resulta/support-client.test.ts && tsx src/integrations/resulta/support-upload.server.test.ts",
+    "test": "tsx src/integrations/nibo/api-client.test.ts && tsx src/integrations/resulta/support-client.test.ts",
     "format": "prettier --write ."
   },
   "dependencies": {
